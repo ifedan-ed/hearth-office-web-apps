@@ -579,13 +579,17 @@
 
         getShardkey(_config);
 
+        // Hearth: an editor kept ready (DocsAPI.DocEditor.standby) is taken
+        // when it was made for this very configuration; otherwise a new one.
+        var adopted = null;
         if (target && _checkConfigParams()) {
-            iframe = createIframe(_config);
+            adopted = takeStandby(placeholderId, _config);
+            iframe = adopted ? adopted.iframe : createIframe(_config);
             if (_config.editorConfig.customization && _config.editorConfig.customization.integrationMode==='embed')
                 window.AscEmbed && window.AscEmbed.initWorker(iframe);
 
             if (_config.document && (_config.document.isForm!==true && _config.document.isForm!==false)) {
-                iframe.onload = function() {
+                var checkParams = function() {
                     _sendCommand({
                         command: 'checkParams',
                         data: {
@@ -596,13 +600,18 @@
                         }
                     })
                 };
+                // A frame kept ready has loaded already.
+                if (adopted) setTimeout(checkParams, 0); else iframe.onload = checkParams;
             }
 
             if (iframe.src) {
                 var pathArray = iframe.src.split('/');
                 this.frameOrigin = pathArray[0] + '//' + pathArray[2];
             }
-            target.parentNode && target.parentNode.replaceChild(iframe, target);
+            // A frame kept ready is the placeholder itself and stays where it
+            // is: moving a frame in the page would load it again.
+            if (!adopted)
+                target.parentNode && target.parentNode.replaceChild(iframe, target);
             var _msgDispatcher = new MessageDispatcher(_onMessage, this);
         }
 
@@ -949,6 +958,12 @@
             });
         };
 
+        // A frame kept ready said "application ready" before this editor
+        // existed: say it now, as the message would have, once the caller
+        // has the editor (its handlers may use it).
+        if (adopted && adopted.ready)
+            setTimeout(function() { _onMessage({event: 'onAppReady', frameEditorId: placeholderId}); }, 0);
+
         return {
             showMessage         : _showMessage,
             processRightsChange : _processRightsChange,
@@ -1009,6 +1024,60 @@
     DocsAPI.DocEditor.version = function() {
         return '{{PRODUCT_VERSION}}';
     };
+
+    // Hearth: an editor kept ready. standby(placeholderId, config) loads the
+    // editor's application now, in a frame that replaces the placeholder,
+    // for a configuration that has everything that decides the frame's
+    // address (documentType, type, document.fileType and permissions,
+    // editorConfig's lang, mode and customization) but no document. The
+    // application loads its code and waits, as it does for any editor,
+    // for the configuration and the document. A DocEditor made later on
+    // the same placeholder takes this frame instead of loading a new one
+    // when its own address would be the same (takeStandby); otherwise the
+    // frame kept ready is replaced as the placeholder is. One at a time.
+    // Returns the frame's address, or false when there is no placeholder.
+    var standby = null;
+
+    DocsAPI.DocEditor.standby = function(placeholderId, config) {
+        var target = document.getElementById(placeholderId);
+        if (!target || standby) return false;
+        var cfg = config || {};
+        extend(cfg, DocsAPI.DocEditor.defaultConfig);
+        cfg.frameEditorId = placeholderId;
+        cfg.parentOrigin = window.location.origin;
+        getShardkey(cfg);
+        var iframe = createIframe(cfg);
+        iframe.id = placeholderId;
+        var s = {placeholderId: placeholderId, iframe: iframe, ready: false};
+        s.listener = function(e) {
+            if (e.source !== iframe.contentWindow || typeof e.data !== 'string') return;
+            try {
+                var msg = window.JSON.parse(e.data);
+                if (msg && msg.event === 'onAppReady' && msg.frameEditorId == placeholderId) s.ready = true;
+            } catch (err) {}
+        };
+        window.addEventListener('message', s.listener, false);
+        standby = s;
+        target.parentNode && target.parentNode.replaceChild(iframe, target);
+        return iframe.src;
+    };
+
+    // takeStandby hands the frame kept ready to a DocEditor on the same
+    // placeholder if its address is the one this configuration asks for.
+    function takeStandby(placeholderId, config) {
+        var s = standby;
+        if (!s || s.placeholderId !== placeholderId) return null;
+        standby = null;
+        window.removeEventListener('message', s.listener, false);
+        var want = getAppPath(config) + getAppParameters(config);
+        var a = document.createElement('a');
+        a.href = want;
+        if (a.href !== s.iframe.src) return null;
+        s.iframe.width = config.width;
+        s.iframe.height = config.height;
+        config.title && (typeof config.title === 'string') && (s.iframe.title = config.title);
+        return s;
+    }
 
     DocsAPI.DocEditor.warmUp = function(id) {
         var target = document.getElementById(id);
