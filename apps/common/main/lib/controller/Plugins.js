@@ -195,7 +195,20 @@ define([
                 this.api.asc_registerCallback("asc_onPluginWindowResize", _.bind(this.onPluginWindowResize, this));
                 this.api.asc_registerCallback("asc_onPluginWindowActivate", _.bind(this.openUIPlugin, this));
 
-                this.loadPlugins();
+                // Hearth: the plugins load once the page is idle. setApi is
+                // called as the document becomes ready, and the plugins'
+                // list, their configurations, frames and start-up took the
+                // main thread through the document's first drawing and held
+                // back the "document ready" message to the host (Hearth's
+                // docs/office-speed-capacity.md, section 8). Their own loading
+                // was already asynchronous (plugins.json from the server), so
+                // nothing waits on it; the timeout bounds the wait on a page
+                // that never goes idle.
+                var load = _.bind(this.loadPlugins, this);
+                if (window.requestIdleCallback)
+                    window.requestIdleCallback(load, {timeout: 1500});
+                else
+                    setTimeout(load, 0);
             }
             return this;
         },
