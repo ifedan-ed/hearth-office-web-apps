@@ -71,7 +71,26 @@ if (fs.existsSync(embedLogo)) {
         fs.mkdirSync(logoDir, { recursive: true });
         fs.copyFileSync(embedLogo, path.join(logoDir, 'logo.svg'));
     }
+    // Hearth, 2026-12-07: the shared embed stylesheet draws
+    // common/embed/resources/img/logo.svg, which kept the stock logo.
+    const commonEmbed = path.join(APPS_OUT, 'common', 'embed', 'resources', 'img');
+    fs.mkdirSync(commonEmbed, { recursive: true });
+    fs.copyFileSync(embedLogo, path.join(commonEmbed, 'logo.svg'));
     console.log('deploy-theme-images: embed logo deployed');
+}
+
+// Hearth, 2026-12-07: the editors' favicon (each desktop editor's
+// main/resources/img/favicon.ico), optional, only if present in the theme.
+// It sits beside img/, not in it, so the overlay above does not copy it
+// into the shared image folders.
+const favicon = path.join(REPO_ROOT, 'theme', THEME, 'assets', 'favicon.ico');
+if (fs.existsSync(favicon)) {
+    for (const editor of [...EDITORS, 'pdfeditor']) {
+        const imgDir = path.join(APPS_OUT, editor, 'main', 'resources', 'img');
+        fs.mkdirSync(imgDir, { recursive: true });
+        fs.copyFileSync(favicon, path.join(imgDir, 'favicon.ico'));
+    }
+    console.log('deploy-theme-images: favicon deployed');
 }
 
 console.log(`deploy-theme-images: theme images deployed to ${BUILD_ROOT}`);

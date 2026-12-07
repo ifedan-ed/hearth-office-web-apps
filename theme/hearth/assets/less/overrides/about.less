@@ -1,0 +1,12 @@
+// SPDX-FileCopyrightText: 2026 Hearth contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Desktop About box logo. Replaces euro-office's overrides/about.less,
+// which sets one picture for light and dark themes alike.
+.about-dlg .asc-about-office:before {
+    content: ~"url('@{theme-about-logo-url}')";
+
+    .theme-type-dark & {
+        content: ~"url('@{theme-about-logo-dark-url}')";
+    }
+}

@@ -1,0 +1,26 @@
+{
+  "licenceUrl": "https://www.gnu.org/licenses/agpl-3.0.html",
+  "blocks": [
+    {
+      "text": "Copyright (C) Ascensio System SIA, 2009-2026\nCopyright (C) 2026 Euro-Office contributors\nCopyright (C) 2026 Hearth contributors"
+    },
+    {
+      "text": "Hearth Office is based on Euro-Office, which is based on the original ONLYOFFICE software developed by Ascensio System SIA. Hearth Office is not affiliated with, endorsed by, or sponsored by Ascensio System SIA. ONLYOFFICE is a trademark of Ascensio System SIA."
+    },
+    {
+      "text": "This version was modified by the Euro-Office project between 2026-03-15 and 2026-11-23, and by Hearth contributors between 2026-11-23 and {buildDate}."
+    },
+    {
+      "heading": "Licence"
+    },
+    {
+      "text": "This program is free software, licensed under the GNU Affero General Public License version 3 (AGPL-3.0-only). You may convey and modify this work under the terms of that licence: [View licence]({licenceUrl})"
+    },
+    {
+      "text": "This program is distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. In accordance with Section 7(a) of the GNU AGPL its Section 15 shall be amended to the effect that Ascensio System SIA expressly excludes the warranty of non-infringement of any third-party rights."
+    },
+    {
+      "text": "Illustrations, icon sets and documentation content are licensed under the Creative Commons Attribution-ShareAlike 4.0 International licence (CC BY-SA 4.0). Licensor: Ascensio System SIA, with modifications by Euro-Office contributors. The Hearth Office logo is CC BY-SA 4.0 by Hearth contributors; its flame is Material Design Icons' fire (Pictogrammers, Apache License 2.0)."
+    }
+  ]
+}

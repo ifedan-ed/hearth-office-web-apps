@@ -1,0 +1,17 @@
+// SPDX-FileCopyrightText: 2026 Hearth contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Hearth Office theme: Euro-Office's theme (colours, the per-editor header
+// icons, the accent strip) with Hearth Office's logo. Loaded after the main
+// LESS files through _theme-main.less (build/theme.config.mjs). Imports are
+// resolved from the file that makes them, so euro-office's own imports
+// (its overrides) load from its folder.
+
+@import "../../../euro-office/assets/less/theme.less";
+
+// The desktop About box: the dark-words logo on light themes, the
+// white-words one on dark themes (euro-office shows one logo on both).
+@theme-about-logo-url: '@{common-image-const-path}/about/logo_s.svg';
+@theme-about-logo-dark-url: '@{common-image-const-path}/about/logo-white_s.svg';
+
+@import "overrides.less";

@@ -31,13 +31,16 @@ const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace
 const link = (href, label) => `<a href="${href}" target="_blank" class="external">${label}</a>`;
 
 export function aboutHtml(theme = process.env.THEME || 'euro-office') {
-  const { sourceUrl, blocks } = JSON.parse(fs.readFileSync(path.join(rootDir, 'theme', theme, 'meta', 'about.json'), 'utf8'));
+  const { sourceUrl, licenceUrl, blocks } = JSON.parse(fs.readFileSync(path.join(rootDir, 'theme', theme, 'meta', 'about.json'), 'utf8'));
   const commits = buildCommits();
   const date = buildDate();
   const main = commits[0];
-  const commitLink = ({ repo, sha }) => link(`${sourceUrl}/${repo}/commit/${sha}`, sha.slice(0, 7));
+  // Hearth, 2026-12-07: a theme without sourceUrl links to no source
+  // repository; its commits are shown as text and its licence link is the
+  // theme's own licenceUrl.
+  const commitLink = ({ repo, sha }) => sourceUrl ? link(`${sourceUrl}/${repo}/commit/${sha}`, sha.slice(0, 7)) : sha.slice(0, 7);
   const urls = {
-    licenceUrl: main ? `${sourceUrl}/${main.repo}/blob/${main.sha}/LICENSE` : 'https://www.gnu.org/licenses/agpl-3.0.html',
+    licenceUrl: licenceUrl || (main ? `${sourceUrl}/${main.repo}/blob/${main.sha}/LICENSE` : 'https://www.gnu.org/licenses/agpl-3.0.html'),
     sourceUrl:  main ? `${sourceUrl}/${main.repo}/tree/${main.sha}` : sourceUrl,
     // Commit history until a list of modifications is shipped with the program
     modificationsUrl: main ? `${sourceUrl}/${main.repo}/commits/${main.sha}` : sourceUrl,
