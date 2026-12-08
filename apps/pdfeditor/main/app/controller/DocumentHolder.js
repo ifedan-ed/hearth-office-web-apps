@@ -157,6 +157,11 @@ define([
             this.api = o;
             if (this.api) {
                 (this.mode.isEdit === true) && this.api.asc_registerCallback('asc_onCountPages',                   _.bind(this.onCountPages, this));
+                // Hearth: the menu's and toolbar's Paste read the clipboard after the press;
+                // a read the browser refused asks for the keyboard dialog here.
+                this.api.asc_registerCallback('asc_onPasteRefused', _.bind(function() {
+                    Common.Views.CopyWarningDialog && Common.Views.CopyWarningDialog.showUnlessHidden('pdfe-hide-copywarning', _.bind(this.editComplete, this));
+                }, this));
                 this.documentHolder.setApi(this.api);
             }
             return this;

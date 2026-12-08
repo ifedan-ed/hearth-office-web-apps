@@ -208,6 +208,11 @@ define([
                 me.api.asc_registerCallback('asc_onUpdateThemeIndex',       _.bind(me.onApiUpdateThemeIndex, me));
                 me.api.asc_registerCallback('asc_onLockDocumentTheme',      _.bind(me.onApiLockDocumentTheme, me));
                 me.api.asc_registerCallback('asc_onUnLockDocumentTheme',    _.bind(me.onApiUnLockDocumentTheme, me));
+                // Hearth: the menu's and toolbar's Paste read the clipboard after the press;
+                // a read the browser refused asks for the keyboard dialog here.
+                me.api.asc_registerCallback('asc_onPasteRefused', _.bind(function() {
+                    Common.Views.CopyWarningDialog && Common.Views.CopyWarningDialog.showUnlessHidden('pe-hide-copywarning', _.bind(this.editComplete, this));
+                }, me));
                 me.documentHolder.slidesCount = me.api.getCountPages();
                 me.documentHolder.setApi(me.api);
             }

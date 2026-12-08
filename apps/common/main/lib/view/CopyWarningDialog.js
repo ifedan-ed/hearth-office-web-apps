@@ -127,5 +127,24 @@ define([], function () { 'use strict';
         textToPaste : 'for Paste',
         textToCut: 'for Cut',
         textDontShow: 'Don\'t show this message again'
-    }, Common.Views.CopyWarningDialog || {}))
+    }, Common.Views.CopyWarningDialog || {}));
+
+    // Hearth: the editor's own Paste (context menu, toolbar) reads the
+    // system clipboard after the press (sdkjs Button_Paste_New), so a read
+    // the browser refused is told by the asc_onPasteRefused event, not by
+    // Paste()'s answer. Each editor's DocumentHolder controller listens for
+    // it and calls showUnlessHidden: the dialog, unless the person chose
+    // not to see it again (storageKey, the key the editor's menu uses);
+    // onClose runs once it is closed. (This file loads after the
+    // controllers, so they look it up when the event comes.)
+    Common.Views.CopyWarningDialog.showUnlessHidden = function(storageKey, onClose) {
+        if (Common.localStorage.getBool(storageKey))
+            return;
+        (new Common.Views.CopyWarningDialog({
+            handler: function(dontshow) {
+                if (dontshow) Common.localStorage.setItem(storageKey, 1);
+                onClose && onClose();
+            }
+        })).show();
+    };
 });

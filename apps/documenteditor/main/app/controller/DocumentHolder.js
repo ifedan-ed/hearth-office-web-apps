@@ -202,6 +202,11 @@ define([
                 Common.NotificationCenter.on('api:disconnect',                      _.bind(this.onCoAuthoringDisconnect, this));
                 this.api.asc_registerCallback('asc_onTextLanguage',                 _.bind(this.onTextLanguage, this));
                 this.api.asc_registerCallback('asc_onParaStyleName',                _.bind(this.onApiParagraphStyleChange, this));
+                // Hearth: the menu's and toolbar's Paste read the clipboard after the press;
+                // a read the browser refused asks for the keyboard dialog here.
+                this.api.asc_registerCallback('asc_onPasteRefused', _.bind(function() {
+                    Common.Views.CopyWarningDialog && Common.Views.CopyWarningDialog.showUnlessHidden('de-hide-copywarning', _.bind(this.editComplete, this));
+                }, this));
                 this.documentHolder.setApi(this.api);
             }
 

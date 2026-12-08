@@ -134,6 +134,11 @@ define([
                 this.api.asc_registerCallback('asc_onServerVersion',         this.onServerVersion.bind(this));
                 this.api.asc_registerCallback('asc_onAdvancedOptions',       this.onAdvancedOptions.bind(this));
                 this.api.asc_registerCallback('asc_onCountPages',            this.onCountPages.bind(this));
+                // Hearth: the menu's Paste reads the clipboard after the press; a
+                // read the browser refused asks for the keyboard dialog here.
+                this.api.asc_registerCallback('asc_onPasteRefused', function() {
+                    Common.Views.CopyWarningDialog && Common.Views.CopyWarningDialog.showUnlessHidden('de-forms-hide-copywarning');
+                });
                 this.api.asc_registerCallback('asc_onCurrentPage',           this.onCurrentPage.bind(this));
                 this.api.asc_registerCallback('asc_onDocumentModifiedChanged', _.bind(this.onDocumentModifiedChanged, this));
                 this.api.asc_registerCallback('asc_onZoomChange',           this.onApiZoomChange.bind(this));
