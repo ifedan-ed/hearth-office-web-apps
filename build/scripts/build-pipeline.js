@@ -25,9 +25,11 @@
 //     deploy-embed, webpack ×6, mobile ×4
 //   Phase 2 — sequential after Phase 1:
 //     deploy-mobile     (copies mobile output from source tree to BUILD_ROOT)
-//   Phase 3 — parallel (start as soon as Phase 2 done):
-//     deploy-resources  (deploys per-editor toolbar/icons.svg)
-//     deploy-theme-img  (overwrites common/mobile images; must follow deploy-mobile)
+//   Phase 3 — after Phase 2:
+//     deploy-resources  (deploys per-editor main/resources, toolbar/icons.svg included)
+//   Phase 3b — after Phase 3:
+//     deploy-theme-img  (overwrites common/mobile images and the editors' favicons;
+//                        must follow deploy-mobile and deploy-resources)
 //   Phase 4 — sequential (must follow Phase 3):
 //     inline-svgs       (inlines icons.svg from deploy-resources + HTML from Phase 1)
 
@@ -298,12 +300,19 @@ async function main() {
     ]);
 
     // ---- phase 3: deps resolved after phases 1 + 2 --------------------------
-    // deploy-resources deploys per-editor toolbar/icons.svg (the sprite inlined into HTML).
-    // deploy-theme-img overwrites common/mobile images — disjoint from deploy-resources, safe to run together.
-    const p2 = await phase('Phase 3 — parallel', [
-        task('deploy-resources', node, ['scripts/deploy-resources.js']),
-        task('deploy-theme-img', node, ['scripts/deploy-theme-images.js']),
-    ]);
+    // deploy-resources deploys per-editor main/resources (toolbar/icons.svg, the sprite
+    // inlined into HTML, and the editor's images, its favicon among them).
+    // Hearth, 2026-12-07: deploy-theme-img runs after it, not beside it: it also
+    // writes each editor's main/resources/img/favicon.ico, which deploy-resources'
+    // image copy overwrote when the two ran together.
+    const p2 = [
+        ...await phase('Phase 3 — resources', [
+            task('deploy-resources', node, ['scripts/deploy-resources.js']),
+        ]),
+        ...await phase('Phase 3b — theme images', [
+            task('deploy-theme-img', node, ['scripts/deploy-theme-images.js']),
+        ]),
+    ];
 
     // Phase 4: inline-svgs MUST run after Phase 3 — it inlines per-editor toolbar/icons.svg
     // (written by deploy-resources) as well as common sprites and HTML from Phase 1.

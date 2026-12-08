@@ -46,9 +46,12 @@ Phase 2 — mobile deploy
                               css/, locale/, resources/img/) from source tree → BUILD_ROOT for the 4
                               mobile editors. MUST precede deploy-theme-images' mobile img overlay.
 
-Phase 3 — parallel
+Phase 3 — resources
   deploy-resources.js         copy per-editor main/resources (needs sprites from phase 1)
-  deploy-theme-images.js      overlay theme images (common + per-editor mobile)
+
+Phase 3b — theme images
+  deploy-theme-images.js      overlay theme images (common + per-editor mobile, the editors'
+                              favicons); after deploy-resources, which writes the favicons too
 
 Phase 4 — inline
   inline-svgs.js              inline SVG/script tags into built HTML (needs deploy-html + deploy-common)
