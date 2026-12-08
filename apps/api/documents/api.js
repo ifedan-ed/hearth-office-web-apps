@@ -1398,7 +1398,10 @@
         iframe.allowFullscreen = true;
         iframe.setAttribute("allowfullscreen",""); // for IE11
         iframe.setAttribute("onmousewheel",""); // for Safari on Mac
-        iframe.setAttribute("allow", "autoplay; camera; microphone; display-capture; clipboard-write;");
+        // Hearth: clipboard-read too, so the editor's own Paste may read the
+        // clipboard (sdkjs Button_Paste_New); Chromium refuses the read in
+        // this frame without it ("blocked because of a permissions policy").
+        iframe.setAttribute("allow", "autoplay; camera; microphone; display-capture; clipboard-read; clipboard-write;");
 
 		if (config.type == "mobile")
 		{
