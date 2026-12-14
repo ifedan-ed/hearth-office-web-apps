@@ -27,6 +27,12 @@ import { f7 } from 'framework7-react';
 const tabs = {};
 const popups = {};
 
+// builtIn are the desktop editors' own tab ids. An add-in that puts its
+// buttons on one of them (Review, Home) adds to a tab the phone editors
+// do not have; only the tabs the add-ins make themselves (Citations, AI
+// Tools) are listed in the menu, so it never shows a second Review.
+const builtIn = new Set(['file', 'home', 'ins', 'draw', 'layout', 'links', 'forms', 'review', 'view', 'plugins', 'protect', 'collaboration']);
+
 // onToolbarMenu keeps the tabs an add-in adds (an empty list removes
 // them).
 function onToolbarMenu(list) {
@@ -36,7 +42,7 @@ function onToolbarMenu(list) {
             id: tab.id,
             text: tab.text,
             items: (tab.items || []).filter(item => item && item.id && item.text && item.type !== 'separator'),
-        })).filter(tab => tab.items.length);
+        })).filter(tab => tab.items.length && !builtIn.has(tab.id));
         if (keep.length) tabs[entry.guid] = keep;
         else delete tabs[entry.guid];
     });
@@ -99,7 +105,10 @@ function showWindow(frameId, variation) {
             delete popups[frameId];
             api.asc_pluginButtonClick(-1, variation.guid, frameId);
         }
+        // The popup and its frame leave the page: the engine finds an
+        // add-in's frame by its id, and a window opened again reuses it.
         popup.destroy();
+        popup.$el.remove();
     });
     const frame = document.createElement('iframe');
     frame.id = frameId;
