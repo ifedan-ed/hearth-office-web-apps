@@ -29,6 +29,7 @@ import IconFeedbackForAndroid from '@common-android-icons/icon-feedback.svg';
 import IconReturnIos from '@common-ios-icons/icon-return.svg?ios';
 import IconReturnAndroid from '@common-android-icons/icon-return.svg';
 import IconDraw from '../../../../../common/mobile/resources/icons/draw.svg'
+import { pluginTabs, openPluginTab } from '../../../../../common/mobile/lib/controller/pluginPanels';
 
 const SettingsPage = inject("storeAppOptions", "storeReview", "storeDocumentInfo",  "storeToolbarSettings")(observer(props => {
     const { t } = useTranslation();
@@ -176,6 +177,16 @@ const SettingsPage = inject("storeAppOptions", "storeReview", "storeDocumentInfo
                         }} />
                     </ListItem>
                 }
+                {/* Hearth: each add-in's toolbar tab (Citations), its buttons
+                    in an action sheet (pluginPanels.js). */}
+                {(_isEdit && !isViewer) && pluginTabs().map(tab =>
+                    <ListItem key={'plugin-tab-' + tab.guid + tab.id} title={tab.text} link='#' className='no-indicator' onClick={() => {
+                        settingsContext.closeModal();
+                        openPluginTab(tab, _t.textCancel || 'Cancel');
+                    }}>
+                        <SvgIcon slot="media" symbolId={IconDocSetup.id} className={'icon icon-svg'} />
+                    </ListItem>
+                )}
                 {(_isEdit && !isViewer) &&
                     <ListItem title={_t.textDocumentSettings} disabled={displayMode !== 'markup'} link='/document-settings/'>
                        <SvgIcon slot="media" symbolId={IconDocSetup.id} className={'icon icon-svg'} />

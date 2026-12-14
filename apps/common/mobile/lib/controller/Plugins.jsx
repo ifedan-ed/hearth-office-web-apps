@@ -2,12 +2,13 @@ import React, { useEffect, useRef } from 'react';
 import { inject, observer } from 'mobx-react';
 import { f7 } from 'framework7-react';
 import { Device } from '../../utils/device';
+import { registerPluginPanels } from './pluginPanels';
 
 const PluginsController = inject('storeAppOptions')(observer(props => {
     const { storeAppOptions } = props;
     const refConfigPlugins = useRef({ autostart:[] });
     const refServerPlugins = useRef({ autostart:[] });
-    let modal, iframe;
+    let modal, iframe, stopPanels;
 
     useEffect(() => {
         if (storeAppOptions.customization && storeAppOptions.customization.plugins!==false) {
@@ -17,6 +18,9 @@ const PluginsController = inject('storeAppOptions')(observer(props => {
             api.asc_registerCallback("asc_onPluginClose", pluginClose);
             api.asc_registerCallback("asc_onPluginResize", pluginResize);
             api.asc_registerCallback('asc_onPluginsInit', onPluginsInit);
+            // Hearth: the add-ins' toolbar tabs in the menu and their
+            // windows as sheets (pluginPanels.js).
+            stopPanels = registerPluginPanels(api);
 
             loadPlugins();
         }
@@ -25,6 +29,7 @@ const PluginsController = inject('storeAppOptions')(observer(props => {
 
         return () => {
             const api = Common.EditorApi.get();
+            if (stopPanels) stopPanels();
 
             if (api) {
                 api.asc_unregisterCallback("asc_onPluginShow", showPluginModal);
