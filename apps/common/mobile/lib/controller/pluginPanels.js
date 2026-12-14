@@ -107,8 +107,10 @@ function showWindow(frameId, variation) {
         }
         // The popup and its frame leave the page: the engine finds an
         // add-in's frame by its id, and a window opened again reuses it.
+        // (destroy keeps the element in the page and forgets $el.)
+        const el = popup.$el;
         popup.destroy();
-        popup.$el.remove();
+        el.remove();
     });
     const frame = document.createElement('iframe');
     frame.id = frameId;
