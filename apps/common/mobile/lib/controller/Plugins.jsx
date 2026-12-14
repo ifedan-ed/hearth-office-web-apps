@@ -240,7 +240,21 @@ const PluginsController = inject('storeAppOptions')(observer(props => {
             }
 
             parsePlugins(arr);
+            runAutostart();
         }
+    };
+
+    // Hearth: runAutostart starts the add-ins the editor's configuration
+    // and the server's plugins.json name to start, as the desktop editors
+    // do (their mergePlugins and runAutoStartPlugins). The phone editors
+    // read the list and never started them, so a background add-in (the
+    // Citations tab's, the Thesaurus) never ran on a phone.
+    const runAutostart = () => {
+        const names = [refConfigPlugins.current.config, refServerPlugins.current.config]
+            .map(config => config && (config.autostart || config.autoStartGuid))
+            .reduce((all, val) => all.concat(typeof val === 'string' ? [val] : val || []), []);
+        const api = Common.EditorApi.get();
+        new Set(names).forEach(guid => api.asc_pluginRun(guid, 0, ''));
     };
 
     const loadPlugins = () => {
