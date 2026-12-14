@@ -254,6 +254,11 @@ const PluginsController = inject('storeAppOptions')(observer(props => {
             .map(config => config && (config.autostart || config.autoStartGuid))
             .reduce((all, val) => all.concat(typeof val === 'string' ? [val] : val || []), []);
         const api = Common.EditorApi.get();
+        // The engine lets a phone editor run one add-in at a time (each run
+        // stopped the one before, so only the last of the list stayed: a
+        // plugin dialog was a modal there). Background add-ins and the
+        // windows pluginPanels.js shows live side by side, as on a computer.
+        if (window.g_asc_plugins) window.g_asc_plugins.isSupportManyPlugins = true;
         new Set(names).forEach(guid => api.asc_pluginRun(guid, 0, ''));
     };
 
