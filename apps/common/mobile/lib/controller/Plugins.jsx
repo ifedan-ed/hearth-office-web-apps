@@ -8,6 +8,9 @@ const PluginsController = inject('storeAppOptions')(observer(props => {
     const { storeAppOptions } = props;
     const refConfigPlugins = useRef({ autostart:[] });
     const refServerPlugins = useRef({ autostart:[] });
+    const refAutostarted = useRef(false);
+    const refAutostartRan = useRef(new Set());
+    const refAutostartTries = useRef(0);
     let modal, iframe, stopPanels;
 
     useEffect(() => {
@@ -248,21 +251,49 @@ const PluginsController = inject('storeAppOptions')(observer(props => {
     // and the server's plugins.json name to start, as the desktop editors
     // do (their mergePlugins and runAutoStartPlugins). The phone editors
     // read the list and never started them, so a background add-in (the
-    // Citations tab's, the Thesaurus) never ran on a phone.
+    // Citations tab's, the Thesaurus) never ran on a phone. It runs once
+    // both lists are read, each add-in when the engine's plugin manager
+    // has it registered (tried again every half second, for up to 20 s):
+    // a run asked for earlier was lost.
     const runAutostart = () => {
+        if (refAutostarted.current || refConfigPlugins.current.plugins === undefined || refServerPlugins.current.plugins === undefined) return;
+        if (!window.g_asc_plugins) {
+            if (++refAutostartTries.current > 40) refAutostarted.current = true;
+            else setTimeout(runAutostart, 500);
+            return;
+        }
         const names = [refConfigPlugins.current.config, refServerPlugins.current.config]
             .map(config => config && (config.autostart || config.autoStartGuid))
             .reduce((all, val) => all.concat(typeof val === 'string' ? [val] : val || []), []);
-        const api = Common.EditorApi.get();
+        const manager = window.g_asc_plugins;
+        // An add-in is run once it is registered with the engine's plugin
+        // manager (registration finishes after the lists are read); those
+        // not there yet are tried again a moment later.
+        const waiting = Array.from(new Set(names)).filter(guid => !refAutostartRan.current.has(guid));
+        const ready = waiting.filter(guid => manager.pluginsMap && manager.pluginsMap[guid]);
         // The engine lets a phone editor run one add-in at a time (each run
         // stopped the one before, so only the last of the list stayed: a
         // plugin dialog was a modal there). Background add-ins and the
         // windows pluginPanels.js shows live side by side, as on a computer.
-        if (window.g_asc_plugins) window.g_asc_plugins.isSupportManyPlugins = true;
-        new Set(names).forEach(guid => api.asc_pluginRun(guid, 0, ''));
+        manager.isSupportManyPlugins = true;
+        const api = Common.EditorApi.get();
+        ready.forEach(guid => {
+            refAutostartRan.current.add(guid);
+            api.asc_pluginRun(guid, 0, '');
+        });
+        if (ready.length === waiting.length || ++refAutostartTries.current > 40) refAutostarted.current = true;
+        else setTimeout(runAutostart, 500);
     };
 
     const loadPlugins = () => {
+        // Hearth: the editor's plugins configuration (its pluginsData,
+        // options and autostart). This controller starts once the app
+        // options hold the customization, which comes with the gateway's
+        // init, so the init listener below is usually too late to see it:
+        // the plugins the host named, and its options, were then never
+        // read on a phone. The app options keep the same configuration.
+        if (!refConfigPlugins.current.config && storeAppOptions.config && storeAppOptions.config.plugins)
+            refConfigPlugins.current.config = storeAppOptions.config.plugins;
         if (refConfigPlugins.current.config) {
             getPlugins(refConfigPlugins.current.config.pluginsData)
                 .then(function(loaded)
