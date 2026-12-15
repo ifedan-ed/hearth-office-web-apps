@@ -1,0 +1,19 @@
+// SPDX-FileCopyrightText: 2026 Hearth contributors
+// SPDX-License-Identifier: AGPL-3.0-only
+//
+// Text fields 16px on iOS. Safari zooms the page when a field under 16px
+// gets the focus, and the phone editor runs in a frame of Hearth's page,
+// so the find field (14px), a link's fields and a comment's text (14px)
+// zoomed the whole page and left it zoomed. The editor's own text input
+// is 16px already (the sdkjs change for typing in the document); these
+// are the editor's other fields. Android does not zoom, so only iOS.
+.device-ios .app-layout {
+    --f7-searchbar-input-font-size: 16px;
+    --f7-input-font-size: 16px;
+
+    input[type="text"], input[type="search"], input[type="url"], input[type="email"],
+    input[type="number"], input[type="password"], input[type="tel"], input:not([type]),
+    textarea {
+        font-size: 16px;
+    }
+}
