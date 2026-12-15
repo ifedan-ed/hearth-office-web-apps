@@ -29,7 +29,7 @@ import IconFeedbackForAndroid from '@common-android-icons/icon-feedback.svg';
 import IconReturnIos from '@common-ios-icons/icon-return.svg?ios';
 import IconReturnAndroid from '@common-android-icons/icon-return.svg';
 import IconDraw from '../../../../../common/mobile/resources/icons/draw.svg'
-import { pluginTabs, openPluginTab } from '../../../../../common/mobile/lib/controller/pluginPanels';
+import { pluginTabItems } from '../../../../../common/mobile/lib/view/PluginTabItems';
 
 const SettingsPage = inject("storeAppOptions", "storeReview", "storeDocumentInfo",  "storeToolbarSettings")(observer(props => {
     const { t } = useTranslation();
@@ -73,7 +73,10 @@ const SettingsPage = inject("storeAppOptions", "storeReview", "storeDocumentInfo
         _canDownload = false,
         _canDownloadOrigin = false,
         _canAbout = true,
-        _canHelp = true,
+        // Hearth: the mobile Help is an address on the help site the theme
+        // names (__HELP_URL__); a theme with none (Hearth's) has no Help entry,
+        // never a link to a page that is not there.
+        _canHelp = !!__HELP_URL__,
         _canPrint = false,
         _canFeedback = true,
         _canDisplayInfo = true;
@@ -93,7 +96,7 @@ const SettingsPage = inject("storeAppOptions", "storeReview", "storeDocumentInfo
         }
 
         if (appOptions.customization) {
-            _canHelp = appOptions.customization.help !== false;
+            _canHelp = _canHelp && appOptions.customization.help !== false;
             _canFeedback = (
                 appOptions.customization.feedback !== false && 
                 appOptions.customization.feedback.visible !== false
@@ -177,16 +180,9 @@ const SettingsPage = inject("storeAppOptions", "storeReview", "storeDocumentInfo
                         }} />
                     </ListItem>
                 }
-                {/* Hearth: each add-in's toolbar tab (Citations), its buttons
-                    in an action sheet (pluginPanels.js). */}
-                {(_isEdit && !isViewer) && pluginTabs().map(tab =>
-                    <ListItem key={'plugin-tab-' + tab.guid + tab.id} title={tab.text} link='#' className='no-indicator' onClick={() => {
-                        settingsContext.closeModal();
-                        openPluginTab(tab, _t.textCancel || 'Cancel');
-                    }}>
-                        <SvgIcon slot="media" symbolId={IconDocSetup.id} className={'icon icon-svg'} />
-                    </ListItem>
-                )}
+                {/* Hearth: the add-ins' toolbar tabs and buttons
+                    (PluginTabItems.jsx, pluginPanels.js). */}
+                {(_isEdit && !isViewer) && pluginTabItems({ closeModal: settingsContext.closeModal, cancelText: _t.textCancel, iconId: IconDocSetup.id })}
                 {(_isEdit && !isViewer) &&
                     <ListItem title={_t.textDocumentSettings} disabled={displayMode !== 'markup'} link='/document-settings/'>
                        <SvgIcon slot="media" symbolId={IconDocSetup.id} className={'icon icon-svg'} />

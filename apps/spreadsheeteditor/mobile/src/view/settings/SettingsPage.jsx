@@ -5,6 +5,7 @@ import { Device } from '../../../../../common/mobile/utils/device';
 import { observer, inject } from "mobx-react";
 import { MainContext } from '../../page/main';
 import { SettingsContext } from '../../controller/settings/Settings';
+import { pluginTabItems } from '../../../../../common/mobile/lib/view/PluginTabItems';
 import SvgIcon from '@common/lib/component/SvgIcon';
 import IconSearch from '@common-icons/icon-search.svg';
 import IconCollaboration from '@common-icons/icon-collaboration.svg';
@@ -51,7 +52,10 @@ const SettingsPage = inject('storeAppOptions', 'storeSpreadsheetInfo', 'storeToo
         _canDownload = false,
         _canDownloadOrigin = false,
         _canAbout = true,
-        _canHelp = true,
+        // Hearth: the mobile Help is an address on the help site the theme
+        // names (__HELP_URL__); a theme with none (Hearth's) has no Help entry,
+        // never a link to a page that is not there.
+        _canHelp = !!__HELP_URL__,
         _canPrint = false,
         _canFeedback = true,
         _canDisplayInfo = true;
@@ -71,7 +75,7 @@ const SettingsPage = inject('storeAppOptions', 'storeSpreadsheetInfo', 'storeToo
         }
 
         if (appOptions.customization) {
-            _canHelp = appOptions.customization.help !== false;
+            _canHelp = _canHelp && appOptions.customization.help !== false;
             _canFeedback = (
                 appOptions.customization.feedback !== false && 
                 appOptions.customization.feedback.visible !== false
@@ -102,6 +106,9 @@ const SettingsPage = inject('storeAppOptions', 'storeSpreadsheetInfo', 'storeToo
                         <SvgIcon slot="media" symbolId={IconCollaboration.id} className={'icon icon-svg'} />
                     </ListItem> 
                 : null}
+                {/* Hearth: the add-ins' toolbar tabs and buttons, as the
+                    document editor lists them (PluginTabItems.jsx). */}
+                {_isEdit && pluginTabItems({ closeModal: settingsContext.closeModal, cancelText: _t.textCancel, iconId: IconTableSettings.id })}
                 {_isEdit && 
                     <ListItem link="/spreadsheet-settings/" title={_t.textSpreadsheetSettings}>
                         <SvgIcon slot="media" symbolId={IconTableSettings.id} className={'icon icon-svg'} />

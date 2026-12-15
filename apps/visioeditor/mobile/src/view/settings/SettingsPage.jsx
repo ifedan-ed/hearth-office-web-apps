@@ -43,7 +43,10 @@ const SettingsPage = inject('storeAppOptions', 'storeVisioInfo', 'storeToolbarSe
     let _canDownload = false,
         _canDownloadOrigin = false,
         _canAbout = true,
-        _canHelp = true,
+        // Hearth: the mobile Help is an address on the help site the theme
+        // names (__HELP_URL__); a theme with none (Hearth's) has no Help entry,
+        // never a link to a page that is not there.
+        _canHelp = !!__HELP_URL__,
         _canPrint = false,
         _canFeedback = true,
         _canDisplayInfo = true;
@@ -61,7 +64,7 @@ const SettingsPage = inject('storeAppOptions', 'storeVisioInfo', 'storeToolbarSe
         }
 
         if (appOptions.customization) {
-            _canHelp = appOptions.customization.help !== false;
+            _canHelp = _canHelp && appOptions.customization.help !== false;
             _canFeedback = (
                 appOptions.customization.feedback !== false && 
                 appOptions.customization.feedback.visible !== false

@@ -15,6 +15,11 @@
  * The tab's buttons come from the editor's onPluginToolbarMenu event,
  * the same one the desktop toolbar draws its tabs from; a press is sent
  * back with onPluginToolbarMenuItemClick, as a toolbar button's is. A
+ * button an add-in puts on one of the editor's own tabs (Spelling and
+ * grammar and Thesaurus on Review, Speech input on Home) has no tab of
+ * its own here: it is an entry of the menu by itself, pressed at once.
+ * A button's new label (UpdateToolbarMenuItem: Speech input becomes
+ * Stop speech while it listens) comes as onPluginUpdateToolbarMenu. A
  * window (ShowWindow from the add-in) arrives as asc_onPluginWindowShow
  * and is drawn in a full-height popup holding the add-in's frame, with
  * the frame id the engine posts to; the popup's Close is the window's ✕
@@ -23,43 +28,70 @@
 
 import { f7 } from 'framework7-react';
 
-// tabs are the add-ins' toolbar tabs, by add-in: { guid: [{ id, text, items }] }.
+// tabs are what the menu lists, by add-in: { guid: [{ id, text, items,
+// direct }] }. A direct entry is one button, pressed from the menu itself.
 const tabs = {};
 const popups = {};
 
-// builtIn are the desktop editors' own tab ids. An add-in that puts its
-// buttons on one of them (Review, Home) adds to a tab the phone editors
-// do not have; only the tabs the add-ins make themselves (Citations, AI
-// Tools) are listed in the menu, so it never shows a second Review.
+// builtIn are the desktop editors' own tab ids. The phone editors have
+// none of these tabs, so a button an add-in puts on one (Review, Home) is
+// listed by its own name, never as a second Review.
 const builtIn = new Set(['file', 'home', 'ins', 'draw', 'layout', 'links', 'forms', 'review', 'view', 'plugins', 'protect', 'collaboration']);
 
+// buttons are a tab's pressable items (separators and unnamed items left
+// out).
+const buttons = tab => (tab.items || []).filter(item => item && item.id && item.text && item.type !== 'separator');
+
 // onToolbarMenu keeps the tabs an add-in adds (an empty list removes
-// them).
+// them): its own tabs as they are, each button on an editor's tab as an
+// entry by itself.
 function onToolbarMenu(list) {
     (list || []).forEach(entry => {
         if (!entry || !entry.guid) return;
-        const keep = (entry.tabs || []).map(tab => ({
-            id: tab.id,
-            text: tab.text,
-            items: (tab.items || []).filter(item => item && item.id && item.text && item.type !== 'separator'),
-        })).filter(tab => tab.items.length && !builtIn.has(tab.id));
+        const keep = [];
+        (entry.tabs || []).forEach(tab => {
+            const items = buttons(tab).map(item => ({ id: item.id, text: item.text }));
+            if (!builtIn.has(tab.id)) {
+                if (items.length) keep.push({ id: tab.id, text: tab.text, items });
+                return;
+            }
+            items.forEach(item => keep.push({ id: tab.id + ':' + item.id, text: item.text, items: [item], direct: true }));
+        });
         if (keep.length) tabs[entry.guid] = keep;
         else delete tabs[entry.guid];
     });
 }
 
+// onToolbarUpdate takes a button's new label (the update names the tab
+// and the button, as the first list did).
+function onToolbarUpdate(list) {
+    (list || []).forEach(entry => {
+        const kept = entry && tabs[entry.guid];
+        if (!kept) return;
+        (entry.tabs || []).forEach(tab => buttons(tab).forEach(update => kept.forEach(k => k.items.forEach(item => {
+            if (item.id !== update.id) return;
+            item.text = update.text;
+            if (k.direct) k.text = update.text;
+        }))));
+    });
+}
+
 // pluginTabs is every add-in tab with buttons, for the editor's menu:
-// [{ guid, id, text, items: [{ id, text }] }].
+// [{ guid, id, text, items: [{ id, text }], direct }].
 export function pluginTabs() {
     const out = [];
     Object.keys(tabs).forEach(guid => tabs[guid].forEach(tab => out.push({ guid, ...tab })));
     return out;
 }
 
-// openPluginTab shows a tab's buttons as an action sheet; a press is the
-// toolbar button's press.
+// openPluginTab shows a tab's buttons as an action sheet, or presses a
+// direct entry's one button; a press is the toolbar button's press.
 export function openPluginTab(tab, cancelText) {
     const api = Common.EditorApi.get();
+    if (tab.direct) {
+        api.onPluginToolbarMenuItemClick(tab.guid, tab.items[0].id);
+        return;
+    }
     f7.actions.create({
         buttons: [
             tab.items.map(item => ({
@@ -138,10 +170,12 @@ function closeWindow(frameId) {
 // returns what stops listening.
 export function registerPluginPanels(api) {
     api.asc_registerCallback('onPluginToolbarMenu', onToolbarMenu);
+    api.asc_registerCallback('onPluginUpdateToolbarMenu', onToolbarUpdate);
     api.asc_registerCallback('asc_onPluginWindowShow', showWindow);
     api.asc_registerCallback('asc_onPluginWindowClose', closeWindow);
     return () => {
         api.asc_unregisterCallback('onPluginToolbarMenu', onToolbarMenu);
+        api.asc_unregisterCallback('onPluginUpdateToolbarMenu', onToolbarUpdate);
         api.asc_unregisterCallback('asc_onPluginWindowShow', showWindow);
         api.asc_unregisterCallback('asc_onPluginWindowClose', closeWindow);
     };
