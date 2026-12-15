@@ -326,6 +326,12 @@ class MainController extends Component {
                     console.warn("Obsolete: The mobileForceView parameter is deprecated. Please use the forceView parameter from customization.mobile block");
                 }
 
+                // Hearth: review (tracked changes) follows edit when the host
+                // does not name it, as in the desktop editor's Main.js. A WOPI
+                // host that sends no UserCanReview left the phone editor with
+                // no Track Changes, Accept All or Reject All.
+                this.permissions.review = (this.permissions.review === undefined) ? (this.permissions.edit !== false) : this.permissions.review;
+
                 storeAppOptions.setPermissionOptions(this.document, licType, params, this.permissions, EditorUIController.isSupportEditFeature());
 
                 this.applyMode(storeAppOptions);
