@@ -114,7 +114,66 @@ div {
                 console.log(message);
         };
 
+        // The close button in the host removes the editor's frame. When
+        // pressed just after typing or inserting a field this can happen
+        // before the next autosave. Keep the editor until the last local
+        // batch has been sent. The server still writes the file to the
+        // host on the last editor's departure.
+        var closeTimer;
+        function currentEditor() {
+            var iframe = document.querySelector('iframe[name="frameEditor"]');
+            var frame = iframe && iframe.contentWindow;
+            var api = frame && ((frame.Asc && frame.Asc.editor) || frame.editor);
+            if (api && typeof api.isDocumentModified === 'function' && typeof api.asc_Save === 'function') {
+                return {api: api, frame: frame};
+            }
+        }
+
+        function canPrepareClose() {
+            try {
+                return postMessageOrigin !== '*' && !!currentEditor();
+            } catch (e) {
+                // A separately hosted frame cannot expose its editor here.
+                return false;
+            }
+        }
+
+        function prepareClose(request) {
+            if (typeof request !== 'number' || !isFinite(request)) return;
+            clearTimeout(closeTimer);
+            var limit = Date.now() + 12000;
+            var nextAttempt = 0;
+            function respond(ready) {
+                _postMessage('Hearth_CloseReady', {Request: request, Ready: ready});
+            }
+            function check() {
+                try {
+                    var editor = currentEditor();
+                    if (!documentLoaded || !editor || Date.now() >= limit) return respond(false);
+                    // A citation can have a temporary mark in the document
+                    // while its formatter is working. Wait for the final field.
+                    if (!editor.frame.document.querySelector('iframe[data-hearth-writing]')) {
+                        var api = editor.api;
+                        if (api.isDocumentModified() === false) return respond(true);
+                        if (Date.now() >= nextAttempt) {
+                            // A busy editor can decline a save, or the batch
+                            // already in flight can omit the latest edit.
+                            api.asc_Save(true);
+                            nextAttempt = Date.now() + 250;
+                        }
+                    }
+                    closeTimer = setTimeout(check, 60);
+                } catch (e) {
+                    respond(false);
+                }
+            }
+            check();
+        }
+
         var commandMap = {
+            'Hearth_PrepareClose': function (data, source) {
+                if (source === window.parent && data.Values) prepareClose(data.Values.Request);
+            },
             'Blur_Focus': function (data) {
                 innerAlert('Blur_Focus');
                 docEditor.blurFocus();
@@ -184,7 +243,7 @@ div {
             if (cmd) {
                 handler = commandMap[cmd.MessageId];
                 if (handler) {
-                    handler.call(this, cmd);
+                    handler.call(this, cmd, msg.source);
                 }
             }
         };
@@ -214,6 +273,7 @@ div {
             documentLoaded = true;
             _postMessage('App_LoadingStatus', {
                 "DocumentLoadedTime": Date.now() - startTime,
+                "HearthPrepareClose": canPrepareClose(),
                 "Status": "Document_Loaded"
             });
             innerAlert("Document ready");
