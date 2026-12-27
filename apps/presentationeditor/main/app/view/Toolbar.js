@@ -1038,7 +1038,7 @@ define([
                         id: 'tlbtn-smartpicker',
                         cls: 'btn-toolbar x-huge icon-top',
                         iconCls: 'toolbar__icon btn-big-inserthyperlink',
-                        lock: [_set.slideDeleted, _set.lostConnect, _set.noSlides, _set.disableOnStart],
+                        lock: [_set.hyperlinkLock, _set.slideDeleted, _set.paragraphLock, _set.lostConnect, _set.noSlides, _set.slideMasterMode, _set.disableOnStart],
                         caption: me.capSmartPicker,
                         action: 'smart-picker',
                         dataHint: '1',

@@ -777,7 +777,7 @@ define([
 
         onApiCanAddHyperlink: function(value) {
             if (this._state.can_hyper !== value && this.editMode) {
-                this.toolbar.lockToolbar(Common.enumLock.hyperlinkLock, !value, {array: [this.toolbar.btnInsertHyperlink]});
+                this.toolbar.lockToolbar(Common.enumLock.hyperlinkLock, !value, {array: [this.toolbar.btnInsertHyperlink, this.toolbar.btnSmartPicker]});
                 if (this._state.activated) this._state.can_hyper = value;
             }
         },
@@ -3109,7 +3109,7 @@ define([
             var isMaster = mode==='master';
             this.toolbar.$el.find('.master-slide-mode')[isMaster?'show':'hide']();
             this.toolbar.$el.find('.normal-mode')[!isMaster?'show':'hide']();
-            this.toolbar.lockToolbar(Common.enumLock.slideMasterMode, isMaster, { array:  this.btnsComment.concat([this.toolbar.btnInsertHyperlink]) });
+            this.toolbar.lockToolbar(Common.enumLock.slideMasterMode, isMaster, { array:  this.btnsComment.concat([this.toolbar.btnInsertHyperlink, this.toolbar.btnSmartPicker]) });
 
             this._state.viewMode = mode;
             if (isMaster) {
