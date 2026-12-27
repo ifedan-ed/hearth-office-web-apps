@@ -108,6 +108,7 @@ div {
         var sessionId;
         var fileInfo;
         var insertImageType;
+        var config;
 
         var innerAlert = function (message) {
             if (console && console.log)
@@ -183,9 +184,19 @@ div {
                 docEditor.grabFocus();
             },
             'Action_InsertGraphic': function (data) {
+                //"urls" is several pictures at once (Hearth's picker), "url" the WOPI host's one
                 data && data.Values && docEditor.insertImage({
                     "c": insertImageType,
-                    "images": [{ "url": data.Values.url }]
+                    "images": (Array.isArray(data.Values.urls) ? data.Values.urls : [data.Values.url]).map(function (url) {
+                        return { "url": url };
+                    })
+                });
+            },
+            'Hearth_InsertFileLink': function (data) {
+                //response to Hearth_RequestFileLink: a file of the host's, as a link with its name
+                data && data.Values && docEditor.insertLink({
+                    "url": data.Values.url,
+                    "text": data.Values.text
                 });
             },
             'Action_SetUsers': function (data) {
@@ -276,6 +287,10 @@ div {
                 "HearthPrepareClose": canPrepareClose(),
                 "Status": "Document_Loaded"
             });
+            //the button for a link to one of the host's files; 'button' leaves out the "/" menu,
+            //which lists a host's link providers and has nothing to list here
+            if (fileInfo.HearthFileLinkPostMessage && config.type === 'desktop' && config.document.permissions.edit)
+                docEditor.setSmartPickerAvailable('button');
             innerAlert("Document ready");
         };
 
@@ -337,7 +352,13 @@ div {
 
         var onRequestInsertImage = function (event) {
             insertImageType = event.data.c;
-            _postMessage('UI_InsertGraphic', {});
+            //only a picture that is added may be several; one that replaces another, or fills a
+            //shape, is one. Said to the host, which must not offer several to an older page.
+            _postMessage('UI_InsertGraphic', {"Multiple": insertImageType === 'add'});
+        };
+
+        var onRequestSmartPicker = function () {
+            _postMessage('Hearth_RequestFileLink', {});
         };
 
         var onRequestUsers = function (event) {
@@ -477,7 +498,7 @@ div {
 			const permissionsComment = permissionsEdit || !!fileInfo.UserCanOnlyComment;
 			let permissionsFillForm = permissionsEdit || customizationFormSubmit;
 			sessionId = userAuth.userSessionId;
-			var config = {
+			config = {
 				"width": "100%",
 				"height": "100%",
 				"editorConfig": {
@@ -556,6 +577,7 @@ div {
                     "onRequestSharingSettings": fileInfo.FileSharingPostMessage || fileInfo.FileSharingUrl ? onRequestSharingSettings : undefined,
                     "onRequestHistory": fileInfo.FileVersionUrl || fileInfo.FileVersionPostMessage ? onRequestHistory : undefined,
                     "onRequestInsertImage": fileInfo.EnableInsertRemoteImage ? onRequestInsertImage : undefined,
+                    "onRequestSmartPicker": fileInfo.HearthFileLinkPostMessage ? onRequestSmartPicker : undefined,
                     //onRequestUsers also answers c==="info" avatar lookups, which fire for every
                     //user - gating it on comment rights would leave viewers without avatars
                     "onRequestUsers": fileInfo.UserMentionPostMessage ? onRequestUsers : undefined,

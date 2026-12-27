@@ -1593,9 +1593,11 @@ define([
                 return;
             }
 
+            // An address, or {url, text}: a link with words of its own. Only
+            // the button's reply has them, never the "/" menu's above.
             var props = new Asc.asc_CHyperlink();
-            props.asc_setHyperlinkUrl(data);
-            props.asc_setText(data);
+            props.asc_setHyperlinkUrl(data.url || data);
+            props.asc_setText(data.text || data);
             this.api.asc_insertHyperlink(props);
 
             Common.NotificationCenter.trigger('storage:link-insert', data);

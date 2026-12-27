@@ -605,6 +605,9 @@ define([
 
             Common.Gateway.on('setsmartpickeravailable', function (available) {
                 controller._smartPickerAvailable = !!available;
+                // 'button': a host that wants the toolbar's button only, not
+                // the "/" menu of link providers (it has none to list).
+                controller._smartPickerSlash = !!available && available !== 'button';
                 var btn = controller.toolbar && controller.toolbar.btnSmartPicker;
                 btn && btn.setVisible(!!available);
             });
@@ -629,7 +632,7 @@ define([
             });
 
             Common.Utils.SmartPicker.installTrigger({
-                isAvailable: function () { return !!controller._smartPickerAvailable; },
+                isAvailable: function () { return !!controller._smartPickerSlash; },
                 onActivity: function (key) { pending.activity(key); },
                 getHolder: function () { return $('#' + IDS.HOLDER); },
                 getAnchor: options.getAnchor,

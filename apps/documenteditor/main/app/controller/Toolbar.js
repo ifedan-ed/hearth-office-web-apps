@@ -1998,6 +1998,9 @@ define([
 
         insertLink: function(data) { // gateway
             if (!this.api) return;
+            // An address, or {url, text}: a link with words of its own.
+            var url = data && data.url || data,
+                text = data && data.text || data;
             // null when this reply is not the answer to our request, in which
             // case nothing must be deleted -- see Common.Utils.SmartPicker.
             var replace = this._smartPicker.consume();
@@ -2012,9 +2015,9 @@ define([
                 this.api['pluginMethod_InputText']('', replace);
             }
             var props = new Asc.CHyperlinkProperty();
-            props.put_Value(data);
+            props.put_Value(url);
             props.put_Bookmark(null);
-            props.put_Text(data);
+            props.put_Text(text);
             this.api.add_Hyperlink(props);
             Common.NotificationCenter.trigger('storage:link-insert', data);
             if (replace !== null) {
