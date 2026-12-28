@@ -310,9 +310,6 @@ define([
                     } else
                         me.txtFieldFrom.setValue(1);
                     value = parseInt(me.txtFieldFrom.getValue());
-                    var tomax = Math.min(me._state.recipientsCount, value+99);
-                    if (parseInt(me.txtFieldTo.getValue()) > tomax)
-                        me.txtFieldTo.setValue(tomax);
 
                     if (me._checkFromToValues) {
                         if (value>parseInt(me.txtFieldTo.getValue()))
@@ -344,11 +341,8 @@ define([
                         value = parseInt(value);
                         if (value===undefined || value===null || value<1)
                             me.txtFieldTo.setValue(1);
-                        else {
-                            var tomax = Math.min(me._state.recipientsCount, parseInt(me.txtFieldFrom.getValue())+99);
-                            if (value > tomax)
-                                me.txtFieldTo.setValue(tomax);
-                        }
+                        else if (value > me._state.recipientsCount)
+                            me.txtFieldTo.setValue(me._state.recipientsCount);
                     } else
                         me.txtFieldTo.setValue(1);
 
@@ -447,7 +441,7 @@ define([
                     numto = this._state.recipientsCount-1;
                 }
                 this.txtFieldFrom.setValue(numfrom+1);
-                this.txtFieldTo.setValue(Math.min(numto+1, numfrom+100));
+                this.txtFieldTo.setValue(numto+1);
 
                 var num = parseInt(this.txtFieldNum.getValue());
                 num = isNaN(num) ? 0 : num-1;
@@ -524,22 +518,42 @@ define([
             return true;
         },
 
+        // the most records merged into one file: 500 one-page letters hold the editor still
+        // for about 7 seconds, 1000 for over 20, and 2000 end the page
+        maxRecords: 500,
+
+        // the records to merge, counted from 0; undefined, with the reason said, when they cannot be
+        getRange: function() {
+            var from = 0, to = this._state.recipientsCount-1, msg;
+            if (this.radioCurrent.getValue()) {
+                from = to = parseInt(this.txtFieldNum.getValue())-1;
+            } else if (this.radioFromTo.getValue()) {
+                if (!this.checkFromToValues())
+                    msg = this.txtFromToError;
+                from = parseInt(this.txtFieldFrom.getValue())-1;
+                to = parseInt(this.txtFieldTo.getValue())-1;
+            }
+            if (!msg && to-from+1 > this.maxRecords)
+                msg = Common.Utils.String.format(this.textTooMany, to-from+1, this.maxRecords, from+1, from+this.maxRecords, from+this.maxRecords+1);
+            if (!msg)
+                return {from: from, to: to};
+            Common.UI.warning({
+                closable: false,
+                title: this.notcriticalErrorTitle,
+                msg: msg,
+                buttons: ['ok'],
+                callback: _.bind(function() {
+                    this.radioFromTo.getValue() && this.txtFieldTo.cmpEl.find('input').focus();
+                }, this)
+            });
+        },
+
         onDownloadClick: function(type, btn, e) {
             if (this.api) {
-                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
-                if (this.radioCurrent.getValue()) {
-                    from = to = parseInt(this.txtFieldNum.getValue())-1;
-                } else if (this.radioFromTo.getValue()) {
-                    if (!this.checkFromToValues())
-                        return;
-
-                    from = parseInt(this.txtFieldFrom.getValue())-1;
-                    to = parseInt(this.txtFieldTo.getValue())-1;
-                    to = Math.min(to, from + 99);
-                    this.txtFieldTo.setValue(to+1);
-                }
+                var range = this.getRange();
+                if (!range) return;
                 // a WOPI host is sent the file by the server, under this name
-                if (!this.api.asc_DownloadAsMailMerge(this.cmbMergeTo.getValue(), from, to, type, !type && this.mode.wopi ? this.getMergedName() : undefined)) {
+                if (!this.api.asc_DownloadAsMailMerge(this.cmbMergeTo.getValue(), range.from, range.to, type, !type && this.mode.wopi ? this.getMergedName() : undefined)) {
                     var config = {
                         closable: false,
                         title: this.notcriticalErrorTitle,
@@ -604,15 +618,7 @@ define([
         },
 
         onMergeClick: function(type, btn, e) {
-            var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
-            if (this.radioFromTo.getValue()) {
-                if (!this.checkFromToValues())
-                    return;
-                from = parseInt(this.txtFieldFrom.getValue())-1;
-                to = parseInt(this.txtFieldTo.getValue())-1;
-                to = Math.min(to, from + 99);
-                this.txtFieldTo.setValue(to+1);
-            }
+            if (!this.getRange()) return;
             if (this.emailAddresses==undefined) {
                 var maincontroller = DE.getController('Main');
                 if (!maincontroller.loadMask)
@@ -704,16 +710,11 @@ define([
 
         sendMergeDataByEmail: function() {
             if (this.api) {
-                var from = 0, to = Math.min(Math.max(this._state.recipientsCount-1, 0), 99);
-                if (this.radioCurrent.getValue()) {
-                    from = to = parseInt(this.txtFieldNum.getValue())-1;
-                } else if (this.radioFromTo.getValue()) {
-                    from = parseInt(this.txtFieldFrom.getValue())-1;
-                    to = parseInt(this.txtFieldTo.getValue())-1;
-                }
+                var range = this.getRange();
+                if (!range) return;
                 var mmdata = new Asc.CMailMergeSendData();
-                mmdata.put_RecordFrom(from);
-                mmdata.put_RecordTo(to);
+                mmdata.put_RecordFrom(range.from);
+                mmdata.put_RecordTo(range.to);
                 mmdata.put_From(this.mergeMailData.from);
                 mmdata.put_To(this.mergeMailData.to);
                 mmdata.put_Subject(this.mergeMailData.subject);
@@ -912,7 +913,7 @@ define([
         notcriticalErrorTitle: 'Warning',
         warnProcessMailMerge: 'Starting merge failed',
         txtUntitled: 'Untitled',
-        textMaxRecepients: 'Max 100 recipients.',
+        textTooMany: 'You chose {0} people, and one file holds letters for {1} at most. Nothing was saved. Choose From {2} To {3} and save, then go on from {4}.',
         textReadMore: 'Read more',
         txtFromToError: '"From" value must be less than "To" value',
         textMergeFields: 'Merge Fields',
