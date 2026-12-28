@@ -108,6 +108,7 @@ div {
         var sessionId;
         var fileInfo;
         var insertImageType;
+        var requestedFile;
         var config;
 
         var innerAlert = function (message) {
@@ -198,6 +199,18 @@ div {
                     "url": data.Values.url,
                     "text": data.Values.text
                 });
+            },
+            'Hearth_SetFile': function (data) {
+                //response to Hearth_RequestFile: where the server fetches the chosen file, signed
+                //with its secret ("token": the address and the type)
+                if (!requestedFile || !data || !data.Values) return;
+                docEditor[requestedFile.kind === 'spreadsheet' ? 'setRequestedSpreadsheet' : 'setRequestedDocument']({
+                    "c": requestedFile.c,
+                    "url": data.Values.url,
+                    "fileType": data.Values.fileType,
+                    "token": data.Values.token
+                });
+                requestedFile = undefined;
             },
             'Action_SetUsers': function (data) {
                 //response to UI_RequestUsers; "c" is echoed back by the host so the editor can
@@ -361,6 +374,20 @@ div {
             _postMessage('Hearth_RequestFileLink', {});
         };
 
+        var requestFile = function (kind, event) {
+            //"c" is what the file is for: mailmerge (its list), or compare, combine and insert-text
+            requestedFile = {kind: kind, c: event.data.c};
+            _postMessage('Hearth_RequestFile', {"Kind": kind, "For": event.data.c});
+        };
+
+        var onRequestSelectSpreadsheet = function (event) {
+            requestFile('spreadsheet', event);
+        };
+
+        var onRequestSelectDocument = function (event) {
+            requestFile('document', event);
+        };
+
         var onRequestUsers = function (event) {
             //see Common.Gateway.requestUsers: "c" is the operation type (mention/protect/info),
             //"id" carries the user ids to resolve for c==="info", and from/count/search describe
@@ -497,6 +524,8 @@ div {
 			const permissionsReview = (fileInfo.UserCanOnlyComment || fileInfo.SupportsReviewing===false) ? false : (fileInfo.UserCanReview===false ? false : fileInfo.UserCanReview);
 			const permissionsComment = permissionsEdit || !!fileInfo.UserCanOnlyComment;
 			let permissionsFillForm = permissionsEdit || customizationFormSubmit;
+			//the phone editor has no mail merge and no comparing
+			const canRequestFile = fileInfo.HearthFilePostMessage && permissionsEdit && type === "desktop";
 			sessionId = userAuth.userSessionId;
 			config = {
 				"width": "100%",
@@ -578,6 +607,8 @@ div {
                     "onRequestHistory": fileInfo.FileVersionUrl || fileInfo.FileVersionPostMessage ? onRequestHistory : undefined,
                     "onRequestInsertImage": fileInfo.EnableInsertRemoteImage ? onRequestInsertImage : undefined,
                     "onRequestSmartPicker": fileInfo.HearthFileLinkPostMessage ? onRequestSmartPicker : undefined,
+                    "onRequestSelectSpreadsheet": canRequestFile ? onRequestSelectSpreadsheet : undefined,
+                    "onRequestSelectDocument": canRequestFile ? onRequestSelectDocument : undefined,
                     //onRequestUsers also answers c==="info" avatar lookups, which fire for every
                     //user - gating it on comment rights would leave viewers without avatars
                     "onRequestUsers": fileInfo.UserMentionPostMessage ? onRequestUsers : undefined,

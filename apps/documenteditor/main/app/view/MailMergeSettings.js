@@ -393,6 +393,7 @@ define([
             this.$el.on('click', '#mmerge-readmore-link', _.bind(this.openHelp, this));
 
             if (this.mode) {
+                this.mode.canHelp || this.linkReadMore.addClass('hidden');
                 if (!this.mode.canRequestSaveAs && !this.mode.mergeFolderUrl)
                     this.btnPortal.setVisible(false);
                 if (!this.mode.canSendEmailAddresses) {
@@ -537,7 +538,8 @@ define([
                     to = Math.min(to, from + 99);
                     this.txtFieldTo.setValue(to+1);
                 }
-                if (!this.api.asc_DownloadAsMailMerge(this.cmbMergeTo.getValue(), from, to, type)) {
+                // a WOPI host is sent the file by the server, under this name
+                if (!this.api.asc_DownloadAsMailMerge(this.cmbMergeTo.getValue(), from, to, type, !type && this.mode.wopi ? this.getMergedName() : undefined)) {
                     var config = {
                         closable: false,
                         title: this.notcriticalErrorTitle,
@@ -559,6 +561,11 @@ define([
             }
         },
 
+        // the name of the merged file: the document's own, saying that it is merged
+        getMergedName: function() {
+            return this.defFileName + ' (' + this.textMerged + ')' + ((this.cmbMergeTo.getValue() == Asc.c_oAscFileType.PDF) ? '.pdf' : '.docx');
+        },
+
         onSaveMailMerge: function(url, fileType) {
             var loadMask = DE.getController('Main').loadMask;
             loadMask && loadMask.hide();
@@ -566,7 +573,7 @@ define([
             if (this._mailMergeDlg) return;
             var me = this;
             if (this.cmbMergeTo.getValue() != Asc.c_oAscFileType.HTML) {
-                var defFileName = me.defFileName + ((this.cmbMergeTo.getValue() == Asc.c_oAscFileType.PDF) ? '.pdf' : '.docx');
+                var defFileName = me.getMergedName();
                 if (me.mode.canRequestSaveAs) {
                     Common.Gateway.requestSaveAs(url, defFileName, fileType);
                 } else {
@@ -897,6 +904,7 @@ define([
         downloadMergeTitle: 'Merging',
         requestMailsTitle:  'Requesting e-mails',
         textMerge:          'Merge',
+        textMerged:         'merged',
         sendTitle:          'Send e-mail',
         textSendMsg:        'All mail messages are ready and will be sent out within some time.<br>The speed of mailing depends on your mail service.<br>' +
                             'You can continue working with document or close it. ' +
