@@ -681,7 +681,9 @@ define([
 
             onRequestClose: function() {
                 var me = this;
-                if (this.api.asc_isDocumentModified()) {
+                // close.hostSaves: the host has the editor send its last changes before it closes it (Hearth_PrepareClose)
+                var close = this.appOptions.customization && this.appOptions.customization.close;
+                if (this.api.asc_isDocumentModified() && !(close && close.hostSaves)) {
                     this.api.asc_stopSaving();
                     Common.UI.warning({
                         closable: false,
