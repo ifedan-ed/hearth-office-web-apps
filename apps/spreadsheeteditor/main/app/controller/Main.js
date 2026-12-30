@@ -291,9 +291,10 @@ define([
                 $(document.body).on('blur', 'input, textarea', function(e) {
                     if (me.isAppDisabled === true || me.isFrameClosed) return;
 
+                    // also under the mask (a font being fetched): when it goes, the keys are the sheet's again
+                    if (/form-control/.test(e.target.className))
+                        me.inFormControl = false;
                     if ((!Common.Utils.ModalWindow.isVisible() || $('.asc-window.enable-key-events:visible').length>0) && !(me.loadMask && me.loadMask.isVisible())) {
-                        if (/form-control/.test(e.target.className))
-                            me.inFormControl = false;
                         if (me.getApplication().getController('LeftMenu').getView('LeftMenu').getMenu('file').isVisible() && $('.asc-window.enable-key-events:visible').length === 0)
                             return;
                         if (!e.relatedTarget ||
